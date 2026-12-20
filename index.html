@@ -94,6 +94,9 @@ nav.bot a.on{color:var(--ink);font-weight:800}
 .band p{margin:6px 0 0;opacity:.9}
 .band .acts{display:flex;gap:10px;flex-wrap:wrap;margin-inline-start:auto}
 .band .btn{background:#fff;color:#111}
+.moods{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:12px 0 22px}
+.mood{border:0;border-radius:14px;color:#fff;font:inherit;font-size:15px;font-weight:700;padding:18px 8px;cursor:pointer;opacity:.72;transition:opacity .15s,transform .15s}
+.mood:hover{opacity:.9}.mood.on{opacity:1;outline:3px solid var(--ink);outline-offset:2px;transform:scale(1.03)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
 .tile{border-radius:16px;aspect-ratio:16/10;padding:16px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
 .tile h3{font-size:24px;font-weight:800}
@@ -213,7 +216,8 @@ const MOODS=[
  {k:'chill',n:'رايق',q:'اغاني هادية رايقة',c:['#5fb3b3','#c08552']},{k:'energy',n:'حماسي',q:'اغاني حماسية للرياضة',c:['#ff006e','#3a0ca3']},
  {k:'romantic',n:'رومانسي',q:'اغاني رومانسية',c:['#ff8fab','#9d0208']},{k:'focus',n:'تركيز',q:'موسيقى للتركيز والمذاكرة بدون كلام',c:['#2ec4b6','#073b4c']},
  {k:'tarab',n:'طرب',q:'طرب اصيل ام كلثوم عبد الحليم',c:['#d4a017','#5c2a0e']},{k:'party',n:'فرح',q:'اغاني افراح ورقص',c:['#f72585','#7209b7']},
- {k:'nasheed',n:'أناشيد',q:'اناشيد بدون موسيقى',c:['#40916c','#1b4332']},{k:'sleep',n:'نوم',q:'موسيقى هادئة للنوم',c:['#3c096c','#10002b']}];
+ {k:'nasheed',n:'أناشيد',q:'اناشيد بدون موسيقى',c:['#40916c','#1b4332']},{k:'sleep',n:'نوم',q:'موسيقى هادئة للنوم',c:['#3c096c','#10002b']},
+ {k:'nostalgia',n:'نوستالجيا',q:'اغاني التسعينات القديمة الجميلة',c:['#bc6c25','#283618']},{k:'broken',n:'فراق',q:'اغاني فراق وجرح',c:['#6c757d','#212529']}];
 const catOf=k=>CATS.find(c=>c.k===k);const moodOf=k=>MOODS.find(m=>m.k===k);
 const grad=c=>`background:linear-gradient(135deg,${c[0]},${c[1]})`;
 
@@ -290,6 +294,16 @@ async function vHome(){const k=st.chip;const chip=(key,n)=>`<button class="chip 
  try{let list;if(k==='all')list=await popular('');else if(k.startsWith('m:')){const m=moodOf(k.slice(2));list=await search(m.q,{videoCategoryId:'10'})}else{const c=catOf(k);list=c.cat?await popular(c.cat):await search(c.q)}st.ctx=list.map(v=>v.id);body=`<h2 style="font-size:18px;margin:6px 0 12px">${k==='all'?'الأكثر مشاهدة دلوقتي':'الأشهر في '+esc((catOf(k)||moodOf(k.slice(2))||{}).n||'')}</h2><div class="grid">${list.map(card).join('')}</div>`}
  catch(e){body=apiErr(e);if(S.hist.length)body+=`<section class="shelf"><h2>${ic('hist')} اتفرجت عليه قريب</h2><div class="grid">${S.hist.slice(0,12).map(id=>card(metaV(id))).join('')}</div></section>`}
  return chips+savedShelf(mine)+body+`<p class="foot">الفيديوهات بتتشغل بمشغّل يوتيوب الرسمي. موجة مش تابع لشركة يوتيوب.</p>`}
+async function vSongs(){const k=st.smood||'top',m=moodOf(k);
+ const tile=x=>`<button class="mood ${k===x.k?'on':''}" data-smood="${x.k}" style="${grad(x.c)}">${x.n}</button>`;
+ const moods=`<div class="moods">${tile({k:'top',n:'الأشهر',c:['#ff4b2b','#7b2cbf']})}${MOODS.map(tile).join('')}</div>`;
+ const mine=m?savedList().filter(x=>x.mood===k):[];let body;
+ try{const list=m?await search(m.q,{videoCategoryId:'10',maxResults:30}):await popular('10');const ids=mine.map(x=>x.id).concat(list.map(v=>v.id).filter(id=>!mine.some(x=>x.id===id)));st.ctx=ids;
+  body=`<div class="lhead"><h1 style="font-size:20px">${m?'أغاني '+m.n:'الأغاني الأكثر سماعاً دلوقتي'}</h1><span class="sub">${ids.length} أغنية</span><div class="acts">${ids.length?`<button class="btn pri" data-playall="ctx">${ic('play')} تشغيل الكل</button><button class="btn" data-playall="ctx" data-shuf="1">${ic('shuf')} عشوائي</button>`:''}</div></div>`+
+  (mine.length?`<h2 style="font-size:16px;margin:8px 0">${ic('save')} محفوظاتك في المود ده</h2><div class="rows">${mine.map(x=>row({...metaV(x.id),...x})).join('')}</div><h2 style="font-size:16px;margin:18px 0 8px">من يوتيوب</h2>`:'')+
+  `<div class="rows">${list.map(v=>row(v)).join('')}</div>`}
+ catch(e){body=apiErr(e)}
+ return `<div class="lhead"><h1>${ic('note')} الأغاني</h1></div><p class="sub" style="margin:0">اختار المود اللي انت فيه:</p>`+moods+body}
 function vExplore(){return `<div class="lhead"><h1>استكشف</h1></div><div class="tiles">${CATS.map(c=>`<a class="tile" href="#cat-${c.k}" style="${grad(c.c)}"><h3>${c.n}</h3></a>`).join('')}</div><div class="lhead" style="margin-top:28px"><h1>مودات الأغاني</h1></div><div class="tiles">${MOODS.map(m=>`<a class="tile" href="#mood-${m.k}" style="${grad(m.c)}"><h3>${m.n}</h3><span>أغاني ${m.n}</span></a>`).join('')}</div>`}
 async function vCat(k,isMood){const c=isMood?moodOf(k):catOf(k);if(!c)return vExplore();const mine=savedList().filter(x=>isMood?x.mood===k:x.cat===k);let list=[],err='';
  try{list=isMood?await search(c.q,{videoCategoryId:'10'}):c.cat?await popular(c.cat):await search(c.q)}catch(e){err=apiErr(e)}
@@ -335,11 +349,11 @@ function vLibrary(){const sec=(t,h,ids,icon)=>`<section class="shelf"><h2>${ic(i
  `<div class="card-note"><h2>البيانات</h2><p>سجلّك ومحفوظاتك متخزنين على الجهاز ده. تقدر تنقلهم لجهاز تاني بالنسخ واللصق.</p><div class="acts"><button class="btn" data-act="export">نسخ بياناتي</button><button class="btn" data-act="import">لصق بيانات</button></div></div>`}
 
 // ===== shell =====
-const NAV=[['home','الرئيسية','home'],['shorts','شورتس','shorts'],['explore','استكشف','explore'],['subs','الاشتراكات','subs']];
+const NAV=[['home','الرئيسية','home'],['songs','الأغاني','note'],['shorts','شورتس','shorts'],['explore','استكشف','explore'],['subs','الاشتراكات','subs']];
 const NAV2=[['library','المكتبة','lib'],['saved','محفوظاتك','save'],['hist','السجل','hist'],['later','المشاهدة لاحقاً','clock'],['liked','الإعجابات','like']];
 function shell(key){const a=([h,t,i])=>`<a href="#${h}" class="${key===h?'on':''}">${ic(i)}<span>${t}</span></a>`;
  $('side').innerHTML=NAV.map(a).join('')+'<hr>'+NAV2.map(a).join('')+`<div class="x"><hr><h4>التصنيفات</h4>${CATS.map(c=>`<a href="#cat-${c.k}" class="${key==='cat-'+c.k?'on':''}"><span class="dotc" style="${grad(c.c)}"></span><span>${c.n}</span></a>`).join('')}<hr><h4>مودات الأغاني</h4>${MOODS.map(m=>`<a href="#mood-${m.k}" class="${key==='mood-'+m.k?'on':''}"><span class="dotc" style="${grad(m.c)}"></span><span>${m.n}</span></a>`).join('')}${S.pls.length?'<hr><h4>قوائمك</h4>'+S.pls.map(p=>`<a href="#pl-${esc(p.id)}">${ic('list')}<span>${esc(p.name)}</span></a>`).join(''):''}${S.subs.length?'<hr><h4>الاشتراكات</h4>'+S.subs.map(s=>`<a href="#channel-${esc(s.id)}">${s.t?`<img src="${esc(s.t)}" alt="">`:''}<span>${esc(s.n)}</span></a>`).join(''):''}<p class="note">موجة بيشغّل الفيديوهات بمشغّل يوتيوب الرسمي، ومش تابع لشركة يوتيوب.</p></div>`;
- $('bot').innerHTML=[NAV[0],NAV[1],NAV[2],NAV[3],['library','المكتبة','lib']].map(([h,t,i])=>`<a href="#${h}" class="${key===h?'on':''}">${ic(i)}<span>${t}</span></a>`).join('')}
+ $('bot').innerHTML=[NAV[0],NAV[1],NAV[2],NAV[4],['library','المكتبة','lib']].map(([h,t,i])=>`<a href="#${h}" class="${key===h?'on':''}">${ic(i)}<span>${t}</span></a>`).join('')}
 let token=0,prevKey='',shortObs=null;
 async function render(){
  const r=route(),key=r.v+(r.id!=null?'-'+r.id:''),my=++token;
@@ -353,7 +367,7 @@ async function render(){
  const main=$('main');main.innerHTML=r.v==='watch'?'<div class="wbody"><div class="skel" style="aspect-ratio:auto;height:24px;margin-top:14px;width:70%"></div></div>':skel(8);
  let h;
  switch(r.v){
-  case 'watch':h=await vWatch(r.id);break;case 'shorts':h=await vShorts();break;case 'explore':h=vExplore();break;
+  case 'watch':h=await vWatch(r.id);break;case 'shorts':h=await vShorts();break;case 'explore':h=vExplore();break;case 'songs':h=await vSongs();break;
   case 'cat':h=r.id==='music'?vExplore():await vCat(r.id,false);break;case 'mood':h=await vCat(r.id,true);break;
   case 'subs':h=await vSubs();break;case 'channel':h=await vChannel(r.id);break;case 'search':h=await vSearch(r.id);break;
   case 'library':h=vLibrary();break;case 'saved':h=vSaved();break;
@@ -395,9 +409,10 @@ document.addEventListener('submit',async e=>{const f=e.target;e.preventDefault()
 });
 function keep(){const y=scrollY;render().then(()=>scrollTo(0,y))}
 document.addEventListener('click',async e=>{
- const t=e.target.closest('[data-chip],[data-act],[data-like],[data-save],[data-later],[data-share],[data-sub],[data-playall],[data-delpl],#desc');if(!t)return;const d=t.dataset;
+ const t=e.target.closest('[data-chip],[data-smood],[data-act],[data-like],[data-save],[data-later],[data-share],[data-sub],[data-playall],[data-delpl],#desc');if(!t)return;const d=t.dataset;
  if(t.id==='desc'){t.classList.remove('clip');st.descOpen=true;return}
  if(d.chip){st.chip=d.chip;render();return}
+ if(d.smood){st.smood=d.smood;keep();return}
  if(d.like!==undefined&&curV){toast(tog('liked',curV)?'اتضاف للإعجابات':'اتشال من الإعجابات');keep();return}
  if(d.later!==undefined&&curV){toast(tog('later',curV)?'اتضاف للمشاهدة لاحقاً':'اتشال من المشاهدة لاحقاً');keep();return}
  if(d.save!==undefined&&curV){saveModal(curV);return}
